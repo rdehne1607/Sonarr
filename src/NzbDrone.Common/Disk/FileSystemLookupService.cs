@@ -121,8 +121,8 @@ namespace NzbDrone.Common.Disk
                                            .Select(d => new FileSystemModel
                                            {
                                                Name = d.Name,
-                                               Path = GetDirectoryPath(d.FullName.GetActualCasing()),
-                                               LastModified = d.LastWriteTimeUtc,
+                                               Path = GetDirectoryPath(MediaStorage.MediaStore.Owns(d.FullName) ? d.FullName : d.FullName.GetActualCasing()),
+                                               LastModified = MediaStorage.MediaStore.Owns(d.FullName) ? MediaStorage.MediaStore.Info(d.FullName).Modified : d.LastWriteTimeUtc,
                                                Type = FileSystemEntityType.Folder
                                            })
                                            .ToList();
@@ -139,10 +139,10 @@ namespace NzbDrone.Common.Disk
                                 .Select(d => new FileSystemModel
                                 {
                                     Name = d.Name,
-                                    Path = d.FullName.GetActualCasing(),
-                                    LastModified = d.LastWriteTimeUtc,
+                                    Path = (MediaStorage.MediaStore.Owns(d.FullName) ? d.FullName : d.FullName.GetActualCasing()),
+                                    LastModified = MediaStorage.MediaStore.Owns(d.FullName) ? MediaStorage.MediaStore.Info(d.FullName).Modified : d.LastWriteTimeUtc,
                                     Extension = d.Extension,
-                                    Size = d.Length,
+                                    Size = _diskProvider.GetFileSize(d.FullName),
                                     Type = FileSystemEntityType.File
                                 })
                                 .ToList();

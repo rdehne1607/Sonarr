@@ -62,12 +62,13 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
 
                 using var cts = new CancellationTokenSource(ProbeTimeout);
 
-                var analysis = FFProbe.AnalyseAsync(filename, customArguments: "-probesize 50000000", cancellationToken: cts.Token).GetAwaiter().GetResult();
+                var inputPath = MediaStorage.MediaStore.Input(filename);
+                var analysis = FFProbe.AnalyseAsync(inputPath, customArguments: "-probesize 50000000", cancellationToken: cts.Token).GetAwaiter().GetResult();
                 var primaryVideoStream = GetPrimaryVideoStream(analysis);
 
                 if (analysis.PrimaryAudioStream?.ChannelLayout.IsNullOrWhiteSpace() ?? true)
                 {
-                    analysis = FFProbe.AnalyseAsync(filename, customArguments: "-probesize 150000000 -analyzeduration 150000000", cancellationToken: cts.Token).GetAwaiter().GetResult();
+                    analysis = FFProbe.AnalyseAsync(inputPath, customArguments: "-probesize 150000000 -analyzeduration 150000000", cancellationToken: cts.Token).GetAwaiter().GetResult();
                 }
 
                 var mediaInfoModel = new MediaInfoModel();
@@ -165,7 +166,7 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
                 if (PqTransferFunctions.Contains(mediaInfoModel.VideoTransferCharacteristics))
                 {
                     var videoStreamIndex = analysis.VideoStreams.ToList().FindIndex(stream => stream.Index == primaryVideoStream?.Index);
-                    frames = FFProbe.GetFramesAsync(filename, customArguments: $"-read_intervals \"%+#1\" -select_streams v:{(videoStreamIndex == -1 ? 0 : videoStreamIndex)}", cancellationToken: cts.Token).GetAwaiter().GetResult();
+                    frames = FFProbe.GetFramesAsync(inputPath, customArguments: $"-read_intervals \"%+#1\" -select_streams v:{(videoStreamIndex == -1 ? 0 : videoStreamIndex)}", cancellationToken: cts.Token).GetAwaiter().GetResult();
                 }
 
                 var streamSideData = primaryVideoStream?.SideData ?? new List<IReadOnlyDictionary<string, JsonNode>>().AsReadOnly();
@@ -178,7 +179,14 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Unable to parse media info from file: {0}", filename);
+                if (MediaStorage.MediaStore.Owns(filename))
+                {
+                    _logger.Error("Unable to probe S3 media: {0}", filename);
+                }
+                else
+                {
+                    _logger.Error(ex, "Unable to parse media info from file: {0}", filename);
+                }
             }
 
             return null;

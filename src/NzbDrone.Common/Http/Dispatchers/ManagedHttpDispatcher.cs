@@ -104,6 +104,11 @@ namespace NzbDrone.Common.Http.Dispatchers
 
             try
             {
+                if (await MediaOAuth.ServiceOAuth.ApplyAsync(requestMessage, cts.Token))
+                {
+                    httpClient = MediaOAuth.ServiceOAuth.ResourceClient;
+                }
+
                 using var responseMessage = await httpClient.SendAsync(requestMessage, HttpCompletionOption.ResponseHeadersRead, cts.Token);
 
                 byte[] data = null;

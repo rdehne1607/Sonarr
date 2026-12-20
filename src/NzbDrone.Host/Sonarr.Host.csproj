@@ -26,4 +26,8 @@
 			<EmbedInteropTypes>True</EmbedInteropTypes>
 		</Reference>
 	</ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="MediaSettings/settings.html" LogicalName="MediaSettings.html" />
+    <EmbeddedResource Include="MediaSettings/settings.js" LogicalName="MediaSettings.js" />
+  </ItemGroup>
 </Project>

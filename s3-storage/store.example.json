@@ -1,0 +1,10 @@
+[
+  {
+    "uri": "s3://replace-with-your-bucket/tv",
+    "mount": "/srv/media/tv",
+    "cache": "/var/cache/media-s3/sonarr",
+    "region": "us-east-1",
+    "cacheGiB": 20,
+    "readOnly": false
+  }
+]

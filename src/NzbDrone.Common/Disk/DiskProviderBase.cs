@@ -9,6 +9,8 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation;
 
+using MediaStorage;
+
 namespace NzbDrone.Common.Disk
 {
     public abstract class DiskProviderBase : IDiskProvider
@@ -40,6 +42,11 @@ namespace NzbDrone.Common.Disk
 
         public DateTime FolderGetCreationTime(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Info(path).Modified;
+            }
+
             CheckFolderExists(path);
 
             return new DirectoryInfo(path).CreationTimeUtc;
@@ -47,6 +54,11 @@ namespace NzbDrone.Common.Disk
 
         public DateTime FolderGetLastWrite(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Info(path).Modified;
+            }
+
             CheckFolderExists(path);
 
             var dirFiles = GetFiles(path, true).ToList();
@@ -61,6 +73,11 @@ namespace NzbDrone.Common.Disk
 
         public DateTime FileGetLastWrite(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Info(path).Modified;
+            }
+
             CheckFileExists(path);
 
             return new FileInfo(path).LastWriteTimeUtc;
@@ -96,18 +113,33 @@ namespace NzbDrone.Common.Disk
 
         public bool FolderExists(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Exists(path, true);
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
             return Directory.Exists(path);
         }
 
         public bool FileExists(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Exists(path);
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
             return FileExists(path, PathStringComparison);
         }
 
         public bool FileExists(string path, StringComparison stringComparison)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Exists(path);
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             switch (stringComparison)
@@ -128,6 +160,11 @@ namespace NzbDrone.Common.Disk
 
         public bool FolderWritable(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Info(path).Writable;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             try
@@ -147,6 +184,11 @@ namespace NzbDrone.Common.Disk
 
         public bool FolderEmpty(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return !MediaStore.Entries(path).Any();
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             return Directory.EnumerateFileSystemEntries(path).Empty();
@@ -154,6 +196,11 @@ namespace NzbDrone.Common.Disk
 
         public IEnumerable<string> GetDirectories(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, true);
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             return Directory.EnumerateDirectories(path, "*", new EnumerationOptions
@@ -165,6 +212,11 @@ namespace NzbDrone.Common.Disk
 
         public IEnumerable<string> GetFiles(string path, bool recursive)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, false, recursive);
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             return Directory.EnumerateFiles(path, "*", new EnumerationOptions
@@ -177,6 +229,11 @@ namespace NzbDrone.Common.Disk
 
         public long GetFolderSize(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return GetFiles(path, true).Sum(GetFileSize);
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             return GetFiles(path, true).Sum(e => new FileInfo(e).Length);
@@ -184,6 +241,11 @@ namespace NzbDrone.Common.Disk
 
         public long GetFileSize(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Info(path).Size;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             if (!FileExists(path))
@@ -216,12 +278,24 @@ namespace NzbDrone.Common.Disk
 
         public void CreateFolder(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                MediaStore.CreateFolder(path);
+                return;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
             Directory.CreateDirectory(path);
         }
 
         public void DeleteFile(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                MediaStore.Delete(path);
+                return;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
             Logger.Trace("Deleting file: {0}", path);
 
@@ -232,6 +306,12 @@ namespace NzbDrone.Common.Disk
 
         public void CloneFile(string source, string destination, bool overwrite = false)
         {
+            if (MediaStore.Owns(source) || MediaStore.Owns(destination))
+            {
+                MediaStore.Transfer(source, destination, false, overwrite);
+                return;
+            }
+
             Ensure.That(source, () => source).IsValidPath(PathValidationType.CurrentOs);
             Ensure.That(destination, () => destination).IsValidPath(PathValidationType.CurrentOs);
 
@@ -245,6 +325,12 @@ namespace NzbDrone.Common.Disk
 
         public void CopyFile(string source, string destination, bool overwrite = false)
         {
+            if (MediaStore.Owns(source) || MediaStore.Owns(destination))
+            {
+                MediaStore.Transfer(source, destination, false, overwrite);
+                return;
+            }
+
             Ensure.That(source, () => source).IsValidPath(PathValidationType.CurrentOs);
             Ensure.That(destination, () => destination).IsValidPath(PathValidationType.CurrentOs);
 
@@ -263,6 +349,12 @@ namespace NzbDrone.Common.Disk
 
         public void MoveFile(string source, string destination, bool overwrite = false)
         {
+            if (MediaStore.Owns(source) || MediaStore.Owns(destination))
+            {
+                MediaStore.Transfer(source, destination, true, overwrite);
+                return;
+            }
+
             Ensure.That(source, () => source).IsValidPath(PathValidationType.CurrentOs);
             Ensure.That(destination, () => destination).IsValidPath(PathValidationType.CurrentOs);
 
@@ -282,6 +374,12 @@ namespace NzbDrone.Common.Disk
 
         public void MoveFolder(string source, string destination)
         {
+            if (MediaStore.Owns(source) || MediaStore.Owns(destination))
+            {
+                MediaStore.Transfer(source, destination, true, false);
+                return;
+            }
+
             Ensure.That(source, () => source).IsValidPath(PathValidationType.CurrentOs);
             Ensure.That(destination, () => destination).IsValidPath(PathValidationType.CurrentOs);
 
@@ -300,6 +398,11 @@ namespace NzbDrone.Common.Disk
 
         public virtual bool TryRenameFile(string source, string destination)
         {
+            if (MediaStore.Owns(source) || MediaStore.Owns(destination))
+            {
+                return false;
+            }
+
             return false;
         }
 
@@ -307,6 +410,12 @@ namespace NzbDrone.Common.Disk
 
         public void DeleteFolder(string path, bool recursive)
         {
+            if (MediaStore.Owns(path))
+            {
+                MediaStore.Delete(path, true, recursive);
+                return;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             var files = GetFiles(path, recursive).ToList();
@@ -335,6 +444,11 @@ namespace NzbDrone.Common.Disk
 
         public string ReadAllText(string filePath)
         {
+            if (MediaStore.Owns(filePath))
+            {
+                return MediaStore.ReadText(filePath);
+            }
+
             Ensure.That(filePath, () => filePath).IsValidPath(PathValidationType.CurrentOs);
 
             return File.ReadAllText(filePath);
@@ -342,6 +456,12 @@ namespace NzbDrone.Common.Disk
 
         public void WriteAllText(string filename, string contents)
         {
+            if (MediaStore.Owns(filename))
+            {
+                MediaStore.WriteText(filename, contents);
+                return;
+            }
+
             Ensure.That(filename, () => filename).IsValidPath(PathValidationType.CurrentOs);
             RemoveReadOnly(filename);
 
@@ -358,6 +478,11 @@ namespace NzbDrone.Common.Disk
 
         public void FolderSetLastWriteTime(string path, DateTime dateTime)
         {
+            if (MediaStore.Owns(path))
+            {
+                return;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             Directory.SetLastWriteTimeUtc(path, dateTime);
@@ -365,6 +490,11 @@ namespace NzbDrone.Common.Disk
 
         public void FileSetLastWriteTime(string path, DateTime dateTime)
         {
+            if (MediaStore.Owns(path))
+            {
+                return;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             File.SetLastWriteTime(path, dateTime);
@@ -372,6 +502,11 @@ namespace NzbDrone.Common.Disk
 
         public bool IsFileLocked(string file)
         {
+            if (MediaStore.Owns(file))
+            {
+                return false;
+            }
+
             try
             {
                 using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
@@ -422,6 +557,11 @@ namespace NzbDrone.Common.Disk
 
         public FileAttributes GetFileAttributes(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Info(path).Folder ? FileAttributes.Directory : FileAttributes.Normal;
+            }
+
             return File.GetAttributes(path);
         }
 
@@ -457,8 +597,13 @@ namespace NzbDrone.Common.Disk
             return driveInfo.VolumeLabel;
         }
 
-        public FileStream OpenReadStream(string path)
+        public Stream OpenReadStream(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Open(path);
+            }
+
             if (!FileExists(path))
             {
                 throw new FileNotFoundException("Unable to find file: " + path, path);
@@ -467,8 +612,13 @@ namespace NzbDrone.Common.Disk
             return new FileStream(path, FileMode.Open, FileAccess.Read);
         }
 
-        public FileStream OpenWriteStream(string path)
+        public Stream OpenWriteStream(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Open(path, FileMode.Create);
+            }
+
             return new FileStream(path, FileMode.Create);
         }
 
@@ -516,6 +666,11 @@ namespace NzbDrone.Common.Disk
 
         public List<DirectoryInfo> GetDirectoryInfos(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, true, false).Select(p => new DirectoryInfo(p)).ToList();
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             var di = new DirectoryInfo(path);
@@ -525,6 +680,11 @@ namespace NzbDrone.Common.Disk
 
         public List<FileInfo> GetFileInfos(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, false, false).Select(p => new FileInfo(p)).ToList();
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             var di = new DirectoryInfo(path);
@@ -534,6 +694,19 @@ namespace NzbDrone.Common.Disk
 
         public void RemoveEmptySubfolders(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                foreach (var child in GetDirectories(path))
+                {
+                    RemoveEmptySubfolders(child);
+                    if (FolderEmpty(child))
+                    {
+                        DeleteFolder(child, false);
+                    }
+                }
+                return;
+            }
+
             // Depth first search for empty subdirectories
             foreach (var subdir in Directory.EnumerateDirectories(path))
             {

@@ -53,6 +53,7 @@ namespace NzbDrone.Host
                             Environment.ProcessPath,
                             Assembly.GetExecutingAssembly().GetName().Version);
 
+                MediaOAuth.NativeSettings.Load("Sonarr");
                 var startupContext = new StartupContext(args);
                 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 

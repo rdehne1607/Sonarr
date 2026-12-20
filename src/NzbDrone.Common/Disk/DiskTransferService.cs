@@ -123,7 +123,7 @@ namespace NzbDrone.Common.Disk
 
             if (mode.HasFlag(TransferMode.Move))
             {
-                var totalSize = _diskProvider.GetFileInfos(sourcePath).Sum(v => v.Length);
+                var totalSize = _diskProvider.GetFileInfos(sourcePath).Sum(v => _diskProvider.GetFileSize(v.FullName));
 
                 if (totalSize > (100 * 1024L * 1024L))
                 {

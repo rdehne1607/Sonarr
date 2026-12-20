@@ -341,6 +341,7 @@ namespace NzbDrone.Host
                 ExceptionHandler = errorHandler.HandleException
             });
 
+            MediaOAuth.NativeSettings.Use(app);
             app.UseRouting();
             app.UseCors();
             app.UseAuthentication();

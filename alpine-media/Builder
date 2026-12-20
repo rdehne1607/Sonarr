@@ -1,0 +1,6 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS managed
+RUN apk add --no-cache bash icu-libs icu-data-full
+RUN apk add --no-cache sqlite-libs fontconfig font-dejavu ffmpeg
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+USER 1000:1000
+

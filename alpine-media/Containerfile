@@ -1,0 +1,12 @@
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
+RUN apk add --no-cache ca-certificates tzdata icu-libs icu-data-full sqlite-libs fontconfig font-dejavu libstdc++ \
+ && mkdir -p /config /downloads /media && chown 1000:1000 /config /downloads /media
+ENV HOME=/config MEDIA_SETTINGS_DIR=/config/media-native
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+WORKDIR /app
+COPY app/ ./
+LABEL org.opencontainers.image.source="https://github.com/rdehne1607/Sonarr" \
+      org.opencontainers.image.title="Sonarr Alpine with native S3 and OAuth"
+USER 1000:1000
+EXPOSE 8989
+ENTRYPOINT ["dotnet", "Sonarr.dll", "-nobrowser", "-data=/config"]

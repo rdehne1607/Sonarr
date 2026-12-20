@@ -108,6 +108,10 @@ function Settings() {
           <PageHeading title={translate('Settings')} />
 
           <div className={styles.grid}>
+            <a className={styles.card} href={`${window.Sonarr.urlBase}/media-settings`}>
+              <h2 className={styles.cardTitle}>Storage and OAuth</h2>
+              <p className={styles.cardSummary}>S3 buckets and service credentials</p>
+            </a>
             {sections.map((section) => (
               <Link key={section.to} className={styles.card} to={section.to}>
                 <div className={styles.cardHead}>

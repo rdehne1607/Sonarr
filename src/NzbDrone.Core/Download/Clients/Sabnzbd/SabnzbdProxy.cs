@@ -165,7 +165,11 @@ namespace NzbDrone.Core.Download.Clients.Sabnzbd
 
             requestBuilder.LogResponseContent = true;
 
-            if (settings.ApiKey.IsNotNullOrWhiteSpace())
+            if (settings.ApiKey == "oauth")
+            {
+                requestBuilder.Headers["X-Api-Key"] = "oauth";
+            }
+            else if (settings.ApiKey.IsNotNullOrWhiteSpace())
             {
                 requestBuilder.AddSuffixQueryParam("apikey", settings.ApiKey);
             }
